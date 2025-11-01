@@ -1,59 +1,83 @@
-# <div align="center"> Selective Learning for Deep Time Series Forecasting</div>
+# Selective Learning for Deep Time Series Forecasting
 
-Official code for the paper: Selective Learning for Deep Time Series Forecasting.
+<div align="center">
+
+[![BasicTS](https://img.shields.io/badge/Developing%20with-BasicTS-2077ff.svg)](https://github.com/GestaltCogTeam/BasicTS)
+[![arXiv](https://img.shields.io/badge/arXiv-2510.25207-b31b1b.svg)](https://arxiv.org/abs/2510.25207)
+
+</div>
+
+<div align="center">
+
+[**English**](./README.md) **|**
+[**简体中文**](./README_CN.md)
+
+**Official implementation of the paper [Selective Learning for Deep Time Series Forecasting](https://arxiv.org/abs/2510.25207).**
+
+</div>
+
+![img.png](images/framework.png)
 
 ## 📌 Abstract
 
-![img.png](images/arch.png)
+> **Selective Learning** is a novel and powerful training strategy designed to make deep time series forecasting (TSF) models more robust against overfitting. Instead of uniformly learning from all timesteps, it selectively focuses on reliable ones while filtering out uncertain or anomalous samples. This is achieved through two complementary masks — an uncertainty mask based on residual entropy and an anomaly mask using residual lower-bound estimation. Experiments on eight benchmark datasets show that Selective Learning consistently improves performance, reducing MSE by 37.4% on Informer, 8.4% on TimesNet, and 6.5% on iTransformer.
 
 ## 🛠️ Usage
 
-The selective learning is implemented in the `./basicts/runners/runner_zoo/selective_tsf_runner.py` and `./basicts/metrics/selective_mse.py` file.
-
-1. Environments 
-    
-    You can install PyTorch following the instruction in [PyTorch](https://pytorch.org/get-started/locally/). For example:
-    ```bash
-    pip install torch==1.10.0+cu111 torchvision==0.11.0+cu111 torchaudio==0.10.0 -f https://download.pytorch.org/whl/torch_stable.html
-    ```
-    After ensuring that PyTorch is installed correctly, you can install other dependencies via:
-
-    ```bash
-    pip install -r requirements.txt
-    ```
-
-2. Prepare dataset. We provide ETT datasets due to the space limitation. You can download other datasets from the BasicTS repository and put them in the `./datasets` folder.
-
-3. Run
-   
-   First, train the estimation model with standard pipeline by:
+1. **Environment and Dependencies**  
+   This project is built upon the [BasicTS](https://github.com/GestaltCogTeam/BasicTS) time series benchmarking library.  
+   Download the package with version ≥ 1.0.0 from [this release link](https://github.com/GestaltCogTeam/BasicTS/releases/tag/v1.0.0) and install it with pip.
    ```bash
-   python./experiments/train.py -cfg 'baselines/$EST_MODEL$/$DATASET$.py' -g 0
-   ```
+	pip install basicts-1.0-py3-none-any.whl
+	```
 
-    Please replace `$EST_MODEL$` and `$DATASET$` with the model and dataset name you want to use. We recommend DLinear as the estimation model. You can edit `-g` in the command line to run on your own hardware. The training logs and parameters of the best model are saved in checkpoints.
+2. **Prepare Datasets**  
+   All datasets used in the paper are natively supported in BasicTS.  
+   Please refer to the [dataset documentation](https://github.com/GestaltCogTeam/BasicTS/blob/master/docs/dataset_design_cn.md) for instructions on downloading and using them.  
 
-   Second, train the model with selective learning by:
-   ```bash
-   python ./experiments/train.py -cfg 'baselines/$MODEL$/$DATASET$_sel.py' -g 0
-   ```
+3. **Train the Estimation Model**  
+   Each dataset requires training an estimation model first to guide anomaly masking.  
+   For example, you can train a DLinear estimation model on the ETTh1 dataset as shown in `train_est_model` of the [demo](demo.py), and the logs and checkpoints will be saved under `project_root_path/checkpoints/DLinear/`.
 
-   The configuration file `$DATASET$_sel.py` contains the following additional parameters. **Please replace `CFG.TRAIN.EST_MODEL.CKPT_PATH` with your checkpoint path before running.** We provide the configuration of ETT datasets as demos.
-
+4. **Train the Main Model with Selective Learning**  
+   BasicTS now natively supports **Selective Learning**.  
+   You can simply add the `SelectiveLearning` callback in your configuration to enable selective learning during training.
    ```python
-    CFG.TRAIN.LOSS = selective_mse
-    CFG.TRAIN.UNCERTAINTY_MASK_RATIO = 0.1
-    CFG.TRAIN.ANOMALY_MASK_RATIO = 0.1
-    CFG.TRAIN.EST_MODEL = EasyDict()
-    EST_MODEL_ARCH = DLinear # or other model
-    CFG.TRAIN.EST_MODEL.CKPT_PATH = 'checkpoints/DLinear/...'
-   ```
-   
-   Third, you can run to evaluate the model or conduct the zero-shot forecasting experiments:
-   ```bash
-   python./experiments/evaluate.py -cfg 'baselines/$MODEL$/$DATASET$_sel.py' -ckpt 'checkpoints/$MODEL$/...' -g 0
-   ```
+	from basicts.runners.callback import SelectiveLearning
+	
+	estimator = DLinear(DLinearConfig(...))
+	
+	sl_callback = SelectiveLearning(
+		r_u=0.3, # uncertainty masking ratio
+		r_a=0.3, # anomaly masking ratio
+		estimator=estimator, # estimation model
+		ckpt_path="checkpoints/DLinear/..." # .pt file
+	)
+	
+	config = BasicTSForecastingConfig(
+		#..., your other config
+		callbacks=[sl_callback] # add selective learning callback
+	)
+	```
 
-## 📈 Result
+   The function `train_main_model` in [demo](demo.py) shows how to train iTransformer with selective learning.
+
+## 📈 Results
 
 ![img.png](images/main_result.png)
+
+## 🔗 Citation
+
+🔥🔥🔥 **If you find this repository useful, please consider citing our NeurIPS'25 paper!** 🔥🔥🔥
+
+```tex
+@misc{fu2025selectivelearningdeeptime,
+      title={Selective Learning for Deep Time Series Forecasting}, 
+      author={Yisong Fu and Zezhi Shao and Chengqing Yu and Yujie Li and Zhulin An and Qi Wang and Yongjun Xu and Fei Wang},
+      year={2025},
+      eprint={2510.25207},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2510.25207}, 
+}
+```
