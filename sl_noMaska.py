@@ -80,15 +80,15 @@ class SelectiveLearning(BasicTSCallback):
                     unc_mask = self.uncertainty_mask[expanded_idx].to(residual.device)
                     forward_return["targets_mask"] = forward_return["targets_mask"] * unc_mask
 
-            # Anomaly mask
-            if self.r_a is not None:
-                est_fr = runner._forward(self.estimator, data, step=0)
-                residual_lb = torch.abs(est_fr["prediction"] - forward_return["targets"])
-                dist = residual - residual_lb
-                thresholds = torch.quantile(
-                    dist, self.r_a, dim=1, keepdim=True)
-                ano_mask = dist > thresholds
-                forward_return["targets_mask"] = forward_return["targets_mask"] * ano_mask
+            # # Anomaly mask
+            # if self.r_a is not None:
+            #     est_fr = runner._forward(self.estimator, data, step=0)
+            #     residual_lb = torch.abs(est_fr["prediction"] - forward_return["targets"])
+            #     dist = residual - residual_lb
+            #     thresholds = torch.quantile(
+            #         dist, self.r_a, dim=1, keepdim=True)
+            #     ano_mask = dist > thresholds
+            #     forward_return["targets_mask"] = forward_return["targets_mask"] * ano_mask
 
     def on_epoch_end(self, runner, **kwargs):
         if self.r_u is not None:

@@ -1,0 +1,19 @@
+# python 临时文件
+__pycache__/
+*.py[cod]
+
+# 大文件目录 (根据你的截图定制)
+checkpoints/
+datasets/
+images/
+# 如果 images 里是实验结果图片想保留，可以把 images/ 去掉
+# 但如果是大量生成的中间图片，建议忽略
+
+# IDE 配置文件
+.vscode/
+.idea/
+
+# 安装包和环境
+*.whl
+venv/
+.env
